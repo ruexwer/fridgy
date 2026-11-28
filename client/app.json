@@ -33,7 +33,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Разрешите доступ к фото, чтобы выбрать изображение профиля."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
