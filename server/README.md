@@ -38,8 +38,18 @@ npm run migration:revert
 
 `AiService` (`src/ai/`) has two methods: `analyzeScan` (photo + optional note → detected ingredients + 3-5 recipes) and `suggestRecipes` (recent ingredients, history and favorites → 3-5 recipes). Prompts are in `ai.prompts.ts`, response schemas in `ai.schemas.ts`.
 
-- `ANTHROPIC_API_KEY` empty → `MockAiService` returns fixed sample data, so the rest of the app can be built without a key.
-- `ANTHROPIC_API_KEY` set → `ClaudeAiService` calls Claude (`AI_MODEL`, default `claude-opus-5-5`) with structured outputs and the server-side refusal fallback.
+- `OPENAI_API_KEY` set → `OpenAiService` calls OpenAI (`OPENAI_MODEL`, default `gpt-5.4-mini`) with structured outputs. Takes priority over Claude.
+- Neither key set → `MockAiService` returns fixed sample data, so the rest of the app can be built without a key.
+- Only `ANTHROPIC_API_KEY` set → `ClaudeAiService` calls Claude (`AI_MODEL`, default `claude-opus-5-5`) with structured outputs and the server-side refusal fallback.
+
+## Scanning
+
+| Endpoint | Body | Response |
+|---|---|---|
+| `POST /scans` | `{ image (base64), mediaType, description? }` | `{ scanId, containsFood, ingredients, recipes }` |
+| `POST /scans/recipes` | `{ ingredients: string[], excludeTitles?: string[] }` | `{ recipes }` |
+
+With a `Authorization: Bearer <token>` header the photo, ingredients and recipes are saved for the user. Without a token requests are rejected unless `SCANS_ALLOW_GUEST=true` (local development while the app has no login screen): guests get the analysis only, nothing is stored, and all guests share a limit of 30 requests per hour.
 
 ## Image storage
 

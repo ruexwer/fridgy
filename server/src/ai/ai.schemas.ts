@@ -22,6 +22,17 @@ export const DetectedIngredientSchema = z.object({
     .min(0)
     .max(1)
     .describe('0..1, how sure you are it is in the photo'),
+  box: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+      width: z.number(),
+      height: z.number(),
+    })
+    .nullable()
+    .describe(
+      'Bounding box in the photo as fractions 0..1 of its width and height, origin at the top-left corner; null if you cannot localize the item',
+    ),
 });
 
 export const RecipeIngredientSchema = z.object({

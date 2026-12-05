@@ -13,6 +13,7 @@ import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { MailService } from './mail/mail.service.js';
 import { MailModule } from './mail/mail.module.js';
+import { ScansModule } from './scans/scans.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { MailModule } from './mail/mail.module.js';
     AiModule,
     AuthModule,
     MailModule,
+    ScansModule,
   ],
   controllers: [AppController],
   providers: [AppService, MailService],
