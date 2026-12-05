@@ -20,6 +20,7 @@ Ingredient detection:
 - Packaged products count only if you can tell what they are from the packaging; otherwise skip them.
 - Merge duplicates ("3 eggs", not three separate entries). Estimate quantity when reasonable, otherwise null.
 - confidence reflects how sure you are the item is really there and correctly identified.
+- box surrounds the most prominent instance of the ingredient in the photo; the app draws it over the picture.
 - If the photo contains no recognizable food, set containsFood to false and return empty ingredients and recipes.
 
 Recipes:

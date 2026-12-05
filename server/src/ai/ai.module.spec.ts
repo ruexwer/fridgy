@@ -5,6 +5,7 @@ import { RecipeSuggestionsSchema, ScanAnalysisSchema } from './ai.schemas.js';
 import { AiService } from './ai.service.js';
 import { ClaudeAiService } from './claude-ai.service.js';
 import { MockAiService } from './mock-ai.service.js';
+import { OpenAiService } from './openai-ai.service.js';
 
 async function resolveAiService(
   env: Record<string, string>,
@@ -27,6 +28,15 @@ describe('AiModule', () => {
     expect(await resolveAiService({ ANTHROPIC_API_KEY: '' })).toBeInstanceOf(
       MockAiService,
     );
+  });
+
+  it('prefers OpenAI when its API key is set', async () => {
+    expect(
+      await resolveAiService({
+        OPENAI_API_KEY: 'sk-test',
+        ANTHROPIC_API_KEY: 'sk-ant-test',
+      }),
+    ).toBeInstanceOf(OpenAiService);
   });
 
   it('uses Claude when an API key is set', async () => {

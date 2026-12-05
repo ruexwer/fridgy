@@ -150,9 +150,27 @@ export class MockAiService extends AiService {
     return Promise.resolve({
       containsFood: true,
       ingredients: [
-        { name: 'egg', quantity: 6, unit: 'pcs', confidence: 0.95 },
-        { name: 'tomato', quantity: 3, unit: 'pcs', confidence: 0.9 },
-        { name: 'cheese', quantity: 200, unit: 'g', confidence: 0.7 },
+        {
+          name: 'egg',
+          quantity: 6,
+          unit: 'pcs',
+          confidence: 0.95,
+          box: { x: 0.55, y: 0.5, width: 0.3, height: 0.15 },
+        },
+        {
+          name: 'tomato',
+          quantity: 3,
+          unit: 'pcs',
+          confidence: 0.9,
+          box: { x: 0.2, y: 0.18, width: 0.28, height: 0.2 },
+        },
+        {
+          name: 'cheese',
+          quantity: 200,
+          unit: 'g',
+          confidence: 0.7,
+          box: { x: 0.08, y: 0.68, width: 0.2, height: 0.14 },
+        },
       ],
       recipes: structuredClone([OMELETTE, SHAKSHUKA, CAPRESE]),
     });
