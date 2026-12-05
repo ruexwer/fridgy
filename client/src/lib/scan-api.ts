@@ -26,7 +26,8 @@ export type Recipe = {
     quantity: number | null;
     unit: string | null;
     note: string | null;
-    isAvailable: boolean;
+    /** null — неизвестно (готовые идеи без сканирования) */
+    isAvailable: boolean | null;
   }[];
 };
 

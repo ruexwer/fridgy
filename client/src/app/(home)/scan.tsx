@@ -9,21 +9,22 @@ import { CaptureView } from '@/components/scan/capture-view';
 import { RecipeView } from '@/components/scan/recipe-view';
 import { ResultsView } from '@/components/scan/results-view';
 import { useScanTheme } from '@/constants/scan-theme';
+import { useTabBar } from '@/hooks/use-tab-bar';
+import { addHistory, setHistoryRecipes } from '@/lib/library';
 import { preparePhoto, type Photo } from '@/lib/prepare-photo';
 import { moreRecipes, scanPhoto, type DetectedIngredient, type Recipe } from '@/lib/scan-api';
 
 type Step =
   | { name: 'capture' }
   | { name: 'analyzing'; photo: Photo; found: DetectedIngredient[] | null }
-  | { name: 'results'; ingredients: DetectedIngredient[]; recipes: Recipe[]; open: Recipe | null };
+  | { name: 'results'; historyId: string; ingredients: DetectedIngredient[]; recipes: Recipe[]; open: Recipe | null };
 
-// Высота плавающей панели вкладок с отступом
-const TAB_BAR_SPACE = 92;
 // Сколько показываем рамки найденных продуктов перед переходом к рецептам
 const REVEAL_MS = 1800;
 
 export default function ScanScreen() {
   const theme = useScanTheme();
+  const { space } = useTabBar();
   const [step, setStep] = useState<Step>({ name: 'capture' });
   const [error, setError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -64,9 +65,11 @@ export default function ScanScreen() {
         return;
       }
       setStep({ name: 'analyzing', photo, found: result.ingredients });
+      const historyId = `${Date.now()}-${current}`;
+      void addHistory(historyId, photo.uri, result.ingredients, result.recipes);
       await new Promise((resolve) => setTimeout(resolve, REVEAL_MS));
       if (current !== run.current) return;
-      setStep({ name: 'results', ingredients: result.ingredients, recipes: result.recipes, open: null });
+      setStep({ name: 'results', historyId, ingredients: result.ingredients, recipes: result.recipes, open: null });
     } catch (reason) {
       if (current !== run.current) return;
       setError(reason instanceof Error ? reason.message : 'Что-то пошло не так.');
@@ -85,9 +88,9 @@ export default function ScanScreen() {
         step.recipes.map((recipe) => recipe.title),
       );
       if (current !== run.current) return;
-      setStep((value) =>
-        value.name === 'results' ? { ...value, recipes: [...value.recipes, ...recipes] } : value,
-      );
+      const all = [...step.recipes, ...recipes];
+      void setHistoryRecipes(step.historyId, all);
+      setStep((value) => (value.name === 'results' ? { ...value, recipes: all } : value));
     } catch (reason) {
       if (current !== run.current) return;
       setError(reason instanceof Error ? reason.message : 'Что-то пошло не так.');
@@ -123,7 +126,7 @@ export default function ScanScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: theme.background }]}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <View style={[styles.content, step.name !== 'results' && styles.fixed]}>
+      <View style={[styles.content, step.name !== 'results' && [styles.fixed, { paddingBottom: space }]]}>
         {step.name === 'capture' && (
           <CaptureView cameraActive={focused} error={error} onPhoto={analyze} />
         )}
@@ -132,14 +135,14 @@ export default function ScanScreen() {
         )}
         {step.name === 'results' &&
           (step.open ? (
-            <RecipeView recipe={step.open} bottomInset={TAB_BAR_SPACE} onBack={closeRecipe} />
+            <RecipeView recipe={step.open} bottomInset={space} onBack={closeRecipe} />
           ) : (
             <ResultsView
               ingredients={step.ingredients}
               recipes={step.recipes}
               loadingMore={loadingMore}
               error={error}
-              bottomInset={TAB_BAR_SPACE}
+              bottomInset={space}
               onBack={cancel}
               onOpen={(open) => setStep({ ...step, open })}
               onMore={loadMore}
@@ -153,5 +156,5 @@ export default function ScanScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
-  fixed: { gap: 16, paddingBottom: TAB_BAR_SPACE },
+  fixed: { gap: 16 },
 });

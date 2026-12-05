@@ -7,11 +7,11 @@ import {
   type TabListProps,
   type TabTriggerSlotProps,
 } from "expo-router/ui";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { ScanColors, ScanFonts, useScanTheme } from "@/constants/scan-theme";
 import { MaxContentWidth } from "@/constants/theme";
-import { ThemedText } from "./themed-text";
-import { ThemedView } from "./themed-view";
+import { TAB_BAR_HEIGHT, useTabBar } from "@/hooks/use-tab-bar";
 
 export default function AppTabs() {
   return (
@@ -26,7 +26,7 @@ export default function AppTabs() {
             </TabButton>
           </TabTrigger>
 
-          <TabTrigger name="explore" href="/explore" asChild>
+          <TabTrigger name="saved" href="/saved" asChild>
             <TabButton icon="heart-outline" activeIcon="heart">
               Сохранённое
             </TabButton>
@@ -58,32 +58,25 @@ function TabButton({
   activeIcon,
   ...props
 }: ButtonProps) {
+  const theme = useScanTheme();
+  const color = isFocused ? ScanColors.accent : theme.tabIdle;
   return (
     <Pressable
       {...props}
       style={({ pressed }) => [styles.tabButton, pressed && styles.pressed]}
     >
-      <Ionicons
-        name={isFocused ? activeIcon : icon}
-        size={25}
-        color={isFocused ? "#168CE1" : "#858585"}
-      />
-
-      <ThemedText
-        style={[styles.tabLabel, { color: isFocused ? "#168CE1" : "#858585" }]}
-      >
-        {children}
-      </ThemedText>
+      <Ionicons name={isFocused ? activeIcon : icon} size={22} color={color} />
+      <Text style={[styles.tabLabel, { color }]}>{children}</Text>
     </Pressable>
   );
 }
 
 function CustomTabList(props: TabListProps) {
+  const theme = useScanTheme();
+  const { bottom } = useTabBar();
   return (
-    <View {...props} style={styles.positioner}>
-      <ThemedView type="backgroundElement" style={styles.tabBar}>
-        {props.children}
-      </ThemedView>
+    <View {...props} style={[styles.positioner, { bottom }]}>
+      <View style={[styles.tabBar, { backgroundColor: theme.surface }]}>{props.children}</View>
     </View>
   );
 }
@@ -91,24 +84,20 @@ function CustomTabList(props: TabListProps) {
 const styles = StyleSheet.create({
   positioner: {
     position: "absolute",
-    bottom: 12,
     left: 0,
     right: 0,
     alignItems: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 20,
   },
 
   tabBar: {
     width: "100%",
     maxWidth: MaxContentWidth,
-    minHeight: 66,
-    borderRadius: 28,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    height: TAB_BAR_HEIGHT,
+    borderRadius: 20,
+    paddingHorizontal: 10,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-around",
-    backgroundColor: "#292929",
   },
 
   tabButton: {
@@ -116,13 +105,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
-    paddingVertical: 3,
   },
 
   tabLabel: {
-    fontFamily: "Manrope_400Regular",
-    fontSize: 12,
-    lineHeight: 17,
+    fontFamily: ScanFonts.regular,
+    fontSize: 11,
+    lineHeight: 16,
   },
 
   pressed: {

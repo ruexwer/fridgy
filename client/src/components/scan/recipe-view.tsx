@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ScanColors, ScanFonts, useScanTheme } from '@/constants/scan-theme';
 import { capitalize, recipeEmoji, recipeMeta } from '@/lib/format';
+import { recipeKey, toggleSaved, useLibrary } from '@/lib/library';
 import type { Recipe } from '@/lib/scan-api';
 
 import { Header, RoundButton } from './parts';
@@ -17,10 +18,22 @@ export function RecipeView({
   onBack: () => void;
 }) {
   const theme = useScanTheme();
+  const { saved, error } = useLibrary();
+  const isSaved = saved.some((item) => recipeKey(item.recipe) === recipeKey(recipe));
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomInset }]}>
-      <Header />
+      <Header
+        right={
+          <RoundButton
+            icon={isSaved ? 'heart' : 'heart-outline'}
+            label={isSaved ? 'Убрать из сохранённых' : 'Сохранить рецепт'}
+            active={isSaved}
+            onPress={() => void toggleSaved(recipe)}
+          />
+        }
+      />
+      {error && <Text style={[styles.text, { color: theme.danger }]}>{error}</Text>}
       <View style={styles.titleRow}>
         <RoundButton icon="arrow-back" label="Назад к рецептам" onPress={onBack} />
         <Text style={[styles.title, { color: theme.text }]}>
@@ -37,14 +50,14 @@ export function RecipeView({
         {recipe.ingredients.map((item, index) => (
           <View key={index} style={styles.row}>
             <Ionicons
-              name={item.isAvailable ? 'checkmark-circle' : 'cart-outline'}
+              name={item.isAvailable === null ? 'ellipse-outline' : item.isAvailable ? 'checkmark-circle' : 'cart-outline'}
               size={18}
               color={item.isAvailable ? theme.success : theme.textSecondary}
             />
             <Text style={[styles.text, styles.grow, { color: theme.text }]}>
               {capitalize(item.name)}
               {item.quantity !== null && ` — ${item.quantity} ${unitLabel(item.unit)}`}
-              {!item.isAvailable && ' (докупить)'}
+              {item.isAvailable === false && ' (докупить)'}
             </Text>
           </View>
         ))}

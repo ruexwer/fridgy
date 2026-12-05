@@ -1,249 +1,132 @@
-import { StyleSheet, Image, View, Text, StatusBar, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  useFonts, 
-  Manrope_300Light,
-  Manrope_400Regular,
-  Manrope_600SemiBold,
-  Manrope_700Bold
-} from '@expo-google-fonts/manrope';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Chip } from '@/components/chip';
+import { Header } from '@/components/scan/parts';
+import { RecipeView } from '@/components/scan/recipe-view';
+import { ScanColors, ScanFonts, useScanTheme } from '@/constants/scan-theme';
+import { IDEA_FILTERS, IDEAS } from '@/data/ideas';
+import { useBackHandler } from '@/hooks/use-back-handler';
+import { useTabBar } from '@/hooks/use-tab-bar';
+import { greeting, recipeEmoji, recipeMeta } from '@/lib/format';
+import type { Recipe } from '@/lib/scan-api';
+
+type FilterId = (typeof IDEA_FILTERS)[number]['id'];
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [filter, setFilter] = useState<number>(1);
-  
-  let [fontsLoaded] = useFonts({
-    Manrope_300Light,
-    Manrope_400Regular,
-    Manrope_600SemiBold,
-    Manrope_700Bold,
-  });
+  const theme = useScanTheme();
+  const { space } = useTabBar();
+  const [filter, setFilter] = useState<FilterId | null>('quick');
+  const [open, setOpen] = useState<Recipe | null>(null);
 
-  if (!fontsLoaded) {
-    return null;
-  }
+  const close = useCallback(() => setOpen(null), []);
+  useBackHandler(open ? close : null);
 
-  const toggleFilters = (value: number) => {
-    setFilter(value);
-  };
+  const selected = IDEA_FILTERS.find((item) => item.id === filter);
+  const ideas = selected ? IDEAS.filter(selected.match) : IDEAS;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar hidden={false}/>
-      <View style={styles.container}>
-        <Image style={styles.logo} source={require("../../../assets/img/logo.png")}/>
-        
-        <View style={styles.headerText}>
-          <Text style={styles.greeting}>Добрый вечер</Text>
-          <Text style={styles.heading}>Что приготовим сегодня?</Text>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: theme.background }]}>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      {open ? (
+        <View style={styles.recipe}>
+          <RecipeView recipe={open} bottomInset={space} onBack={close} />
         </View>
+      ) : (
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space }]}>
+          <Header />
 
-        <View style={styles.banner}>
-          <Text style={styles.bannerLabel}>AI-помощник</Text>
-          
-          <View style={styles.bannerTextGroup}>
-            <Text style={styles.bannerTitle}>
+          <View style={styles.heading}>
+            <Text style={[styles.greeting, { color: theme.textSecondary }]}>{greeting(new Date().getHours())}</Text>
+            <Text style={[styles.title, { color: theme.text }]}>Что приготовим сегодня?</Text>
+          </View>
+
+          <View style={[styles.banner, { backgroundColor: theme.accentSurface }]}>
+            <Text style={styles.bannerLabel}>AI-помощник</Text>
+            <Text style={[styles.bannerTitle, { color: theme.text }]}>
               Покажи холодильник -{'\n'}найду ужин за минуту
             </Text>
-            <Text style={styles.bannerSubtitle}>
+            <Text style={[styles.bannerText, { color: theme.textSecondary }]}>
               Сфотографируй продукты, и Fridgy предложит простые рецепты из того, что уже есть.
             </Text>
-          </View>
-
-          <Pressable style={styles.button} onPress={() => router.push('/scan')}>
-            <Text style={styles.buttonText}>Сканировать продукты</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.filters}>
-          <Text style={styles.filtersHeading}>Под тебя сегодня</Text>
-          <View style={styles.filterItems}>
-            <Pressable onPress={() => toggleFilters(1)} style={[
-                styles.filterItem, 
-                filter === 1 && styles.activeFilterItem
-                ]}>
-              <Text style={{color: filter === 1 ? '#fff' : '#000'}}>
-                  До 20 мин
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => toggleFilters(2)} style={[
-                styles.filterItem, 
-                filter === 2 && styles.activeFilterItem
-                ]}>
-              <Text style={{color: filter === 2 ? '#fff' : '#000'}}>
-                  ≤ 500 ккал
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => toggleFilters(3)} style={[
-                styles.filterItem, 
-                filter === 3 && styles.activeFilterItem
-                ]}>
-              <Text style={{color: filter === 3 ? '#fff' : '#000'}}>
-                  Веган
-              </Text>
+            <Pressable
+              onPress={() => router.push('/scan')}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            >
+              <Text style={styles.buttonText}>Сканировать продукты</Text>
             </Pressable>
           </View>
-        </View>
 
-        <View style={styles.ideas}>
-          <Text style={styles.ideasHeading}>Быстрые идеи</Text>
-          <View style={styles.ideasList}>
-            <View style={styles.idea}>
-              <Text>🍝</Text>
-              <Text style={styles.ideaTitle}>Паста с овощами</Text>
-              <Text style={styles.ideaDesc}>15 мин · 420 ккал</Text>
-            </View>
-            <View style={styles.idea}>
-              <Text>🥗</Text>
-              <Text style={styles.ideaTitle}>Греческий салат</Text>
-              <Text style={styles.ideaDesc}>20 мин · 380 ккал</Text>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Под тебя сегодня</Text>
+            <View style={styles.filters}>
+              {IDEA_FILTERS.map((item) => (
+                <Chip
+                  key={item.id}
+                  label={item.label}
+                  active={filter === item.id}
+                  // Повторное нажатие снимает фильтр и показывает все идеи
+                  onPress={() => setFilter(filter === item.id ? null : item.id)}
+                />
+              ))}
             </View>
           </View>
-        </View>
-      </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Быстрые идеи</Text>
+            <View style={styles.ideas}>
+              {ideas.map((recipe) => (
+                <Pressable
+                  key={recipe.title}
+                  onPress={() => setOpen(recipe)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.idea, { backgroundColor: theme.surface }, pressed && styles.pressed]}
+                >
+                  <Text style={styles.emoji}>{recipeEmoji(recipe)}</Text>
+                  <Text style={[styles.ideaTitle, { color: theme.text }]}>{recipe.title}</Text>
+                  <Text style={[styles.ideaMeta, { color: theme.textSecondary }]}>{recipeMeta(recipe)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    backgroundColor: '#F6FAFC'
-  },
-
-  logo: {
-    width: 65,
-    height: 52,
-  },
-  headerText: {
-    marginTop: 24, 
-    gap: 8,
-    width: 334,
-  },
-  greeting: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 14,
-    color: '#8A8A8E',
-  },
-  heading: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 26,
-    lineHeight: 26,
-    color: '#1C1C1E',
-  },
-  banner: {
-    width: 350,
-    height: 220,
-    backgroundColor: '#F4F9FD', 
-    borderRadius: 24,
-    marginTop: 24,
-    paddingTop: 20,
-    paddingRight: 25,
-    paddingBottom: 16,
-    paddingLeft: 30,
-    gap: 10,
-  },
-  bannerLabel: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 12,
-    color: '#168CE1',
-  },
-  bannerTextGroup: {
-    width: 295,
-    gap: 10,
-  },
-  bannerTitle: {
-    fontFamily: 'Manrope_700Bold',
-    fontSize: 20,
-    color: '#1C1C1E',
-  },
-  bannerSubtitle: {
-    fontFamily: 'Manrope_400Regular',
-    fontSize: 12,
-    color: '#546871',
-  },
+  screen: { flex: 1 },
+  recipe: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
+  content: { paddingHorizontal: 20, paddingTop: 10, gap: 24 },
+  heading: { gap: 8 },
+  greeting: { fontFamily: ScanFonts.regular, fontSize: 14 },
+  title: { fontFamily: ScanFonts.bold, fontSize: 26, lineHeight: 33 },
+  banner: { borderRadius: 24, paddingHorizontal: 28, paddingVertical: 20, gap: 10 },
+  bannerLabel: { fontFamily: ScanFonts.semiBold, fontSize: 12, color: ScanColors.accent },
+  bannerTitle: { fontFamily: ScanFonts.bold, fontSize: 20, lineHeight: 26 },
+  bannerText: { fontFamily: ScanFonts.regular, fontSize: 12, lineHeight: 17 },
   button: {
-    width: 295,
     height: 40,
-    backgroundColor: '#1479C9',
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginTop: 6,
-  },
-  buttonText: {
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 13,
-    color: '#FFFFFF',
-  },
-  filters: {
-    width: '100%',
-    marginTop: 24,
-    gap: 14
-  },
-  filtersHeading: {
-    color: '#0A141A',
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-  },
-  filterItems: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  filterItem: {
-    textAlign: 'center',
-    width: '30%',
-    backgroundColor: '#EDF2F5',
-    borderRadius: 18,
+    borderRadius: 12,
+    backgroundColor: ScanColors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 10,
   },
-  activeFilterItem: {
-    backgroundColor: '#1479C9'
-  },
-  ideas: {
-    width: '100%',
-    marginTop: 24,
-    gap: 14
-  },
-  ideasHeading: {
-    color: '#0A141A',
-    fontFamily: 'Manrope_600SemiBold',
-    fontSize: 16,
-  },
-  ideasList: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 18
-  },
-  idea: {
-    width: '48%',
-    backgroundColor: '#fff',
-    padding: 12,
-    flexDirection: 'column',
-    borderRadius: 20,
-  },
-  ideaTitle: {
-    color: '#0A141A',
-    fontSize: 13,
-    fontFamily: 'Manrope_600SemiBold',
-    marginTop: 12
-  },
-  ideaDesc: {
-    color: '#546871',
-    fontFamily: ' Manrope_400Regular',
-    fontSize: 11,
-    marginTop: 8
-  }
+  buttonText: { fontFamily: ScanFonts.semiBold, fontSize: 13, color: '#FFFFFF' },
+  section: { gap: 14 },
+  sectionTitle: { fontFamily: ScanFonts.semiBold, fontSize: 16 },
+  filters: { flexDirection: 'row', gap: 18 },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
+  idea: { width: '47.5%', minHeight: 110, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  emoji: { fontSize: 22 },
+  ideaTitle: { fontFamily: ScanFonts.semiBold, fontSize: 13, lineHeight: 18 },
+  ideaMeta: { fontFamily: ScanFonts.regular, fontSize: 11 },
+  pressed: { opacity: 0.7 },
 });

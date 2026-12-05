@@ -10,6 +10,8 @@ const light = {
   textSecondary: '#546871',
   border: '#E3EEF5',
   track: '#CFE3F0',
+  chip: '#EDF2F5',
+  tabIdle: '#546871',
   danger: '#C33D4D',
   success: '#27A26A',
 };
@@ -23,6 +25,8 @@ const dark: typeof light = {
   textSecondary: '#B5C5CE',
   border: '#555555',
   track: '#E6F1F8',
+  chip: '#2A2A2A',
+  tabIdle: '#8A9499',
   danger: '#F0717D',
   success: '#43C989',
 };

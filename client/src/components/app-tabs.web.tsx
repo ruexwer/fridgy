@@ -25,7 +25,7 @@ export default function AppTabs() {
             <TabButton>Главная</TabButton>
           </TabTrigger>
 
-          <TabTrigger name="explore" href="/explore" asChild>
+          <TabTrigger name="saved" href="/saved" asChild>
             <TabButton>Сохранённое</TabButton>
           </TabTrigger>
 

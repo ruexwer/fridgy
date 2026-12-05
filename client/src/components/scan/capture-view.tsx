@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ScanColors, ScanFonts, useScanTheme } from '@/constants/scan-theme';
 import type { Photo } from '@/lib/prepare-photo';
@@ -28,6 +28,26 @@ export function CaptureView({
 
   const granted = permission?.granted ?? false;
   const message = localError ?? error;
+
+  // Камера выключается вместе с экраном: фонарик и готовность начинаем заново
+  if (!cameraActive && (torch || ready)) {
+    setTorch(false);
+    setReady(false);
+  }
+
+  // Свёрнутое приложение гасит фонарик само — кнопка не должна оставаться включённой
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setTorch(false);
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const toggleTorch = () => {
+    // Без доступа к камере фонарик не включить — сначала просим разрешение
+    if (!granted) allowCamera();
+    else setTorch((value) => !value);
+  };
 
   const takePhoto = async () => {
     setBusy(true);
@@ -55,11 +75,11 @@ export function CaptureView({
     }
   };
 
-  const allowCamera = () => {
+  function allowCamera() {
     // После отказа система больше не показывает запрос — отправляем в настройки
     if (permission && !permission.canAskAgain) void Linking.openSettings();
     else void requestPermission();
-  };
+  }
 
   return (
     <>
@@ -69,7 +89,7 @@ export function CaptureView({
             icon={torch ? 'flashlight' : 'flashlight-outline'}
             label={torch ? 'Выключить фонарик' : 'Включить фонарик'}
             active={torch}
-            onPress={() => setTorch((value) => !value)}
+            onPress={toggleTorch}
           />
         }
       />
@@ -86,7 +106,8 @@ export function CaptureView({
             ref={camera}
             style={StyleSheet.absoluteFill}
             facing="back"
-            enableTorch={torch}
+            // Фонарик включаем только после запуска камеры, иначе команда теряется
+            enableTorch={torch && ready}
             onCameraReady={() => setReady(true)}
             onMountError={() => setLocalError('Камера недоступна. Загрузи фото из галереи.')}
           />
