@@ -25,7 +25,7 @@ export  default function ProfileScreen(){
                 <View style={styles.container}>
                     <Image style={styles.logo} source={require("../../assets/img/logo.png")}/>
                     <View style={styles.info}>
-                        <Image style={styles.avatar} source={require("../../assets/img/User.png")} />
+                        <Image style={styles.avatar} source={require("../../assets/img/User.jpg")} />
                         <Text style={styles.name}>Students</Text>
                         <Text style={styles.email}>students@example.com</Text>
                     </View>
