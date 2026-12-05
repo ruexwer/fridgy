@@ -19,7 +19,7 @@ export interface SuggestRecipesInput {
   language?: string;
 }
 
-// Абстракция AI. Реализация выбирается в AiModule: Claude при наличии ключа, иначе мок.
+// Абстракция AI. Реализация выбирается в AiModule: OpenAI или Claude при наличии ключа, иначе мок.
 export abstract class AiService {
   abstract analyzeScan(input: AnalyzeScanInput): Promise<ScanAnalysis>;
   abstract suggestRecipes(
