@@ -17,7 +17,11 @@ import { queryClient } from '@/lib/query-client';
 
 SplashScreen.preventAutoHideAsync();
 
-const AUTH_ROUTES = ['login', 'register', 'forgot-password', 'reset-password'];
+// Экраны только для гостей: вошедшего пользователя с них отправляем на главную
+const GUEST_ONLY_ROUTES = ['login', 'register', 'forgot-password'];
+// Доступны и без входа, и после него. reset-password открывается по ссылке из письма:
+// если бы вошедшего уводило на главную, токен из ссылки терялся бы
+const OPEN_ROUTES = ['reset-password', 'terms', 'privacy'];
 
 // Тема навигации на цветах приложения: фон между экранами и при переходах совпадает с экранами
 function navigationTheme(scheme: 'light' | 'dark'): Theme {
@@ -41,13 +45,15 @@ function AuthGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const inAuth = AUTH_ROUTES.includes(segments[0] ?? '');
+  const segment = segments[0] ?? '';
+  const guestOnly = GUEST_ONLY_ROUTES.includes(segment);
+  const isOpen = guestOnly || OPEN_ROUTES.includes(segment);
 
   useEffect(() => {
     if (loading) return;
-    if (!user && !inAuth) router.replace('/login');
-    else if (user && inAuth) router.replace('/');
-  }, [user, loading, inAuth, router]);
+    if (!user && !isOpen) router.replace('/login');
+    else if (user && guestOnly) router.replace('/');
+  }, [user, loading, guestOnly, isOpen, router]);
 
   return <>{children}</>;
 }

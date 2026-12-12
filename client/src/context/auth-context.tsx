@@ -9,11 +9,15 @@ import {
 } from 'react';
 
 import { authApi, type User } from '@/api/auth';
-import { ApiError } from '@/api/client';
+import { ApiError, setUnauthorizedHandler } from '@/api/client';
+import { queryClient } from '@/lib/query-client';
 import {
   clearAccessToken,
+  clearCachedUser,
   getAccessToken,
+  getCachedUser,
   saveAccessToken,
+  saveCachedUser,
 } from '@/lib/token-storage';
 
 type AuthContextValue = {
@@ -35,36 +39,89 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Локальный выход: токен, сохранённый пользователь и кэш запросов (чтобы следующий
+  // пользователь не увидел чужие результаты). Рецепты в RecipesContext привязаны к user.id
+  const resetSession = useCallback(async () => {
+    await Promise.allSettled([clearAccessToken(), clearCachedUser()]);
+    queryClient.clear();
+    setUser(null);
+  }, []);
+
+  // 401 у запроса с токеном: токен просрочен или отозван. Обновления токена на сервере нет,
+  // поэтому выходим. Проверка токена защищает от запоздалого ответа старой сессии
+  useEffect(() => {
+    setUnauthorizedHandler(async (failedToken) => {
+      if ((await getAccessToken()) === failedToken) await resetSession();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [resetSession]);
+
   // При старте: берём токен из secure storage и проверяем его через /auth/me
   useEffect(() => {
     (async () => {
       try {
         const token = await getAccessToken();
         if (!token) return;
-        const me = await authApi.me();
-        setUser({ id: me.id, email: me.email });
-      } catch (error) {
-        // Токен просрочен/отозван — удаляем. При ошибке сети токен оставляем.
-        if (error instanceof ApiError && error.status === 401) {
-          await clearAccessToken();
+        const cached = await getCachedUser<User>();
+        try {
+          const me = await authApi.me();
+          const known = cached?.id === me.id ? cached : null;
+          const next: User = {
+            id: me.id,
+            email: me.email,
+            displayName: me.displayName ?? known?.displayName ?? null,
+          };
+          setUser(next);
+          await saveCachedUser(next).catch(() => {});
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) {
+            // Токен просрочен/отозван
+            await resetSession();
+          } else if (cached) {
+            // Нет сети, таймаут или сервер лежит: остаёмся в аккаунте по сохранённым данным
+            setUser(cached);
+          }
         }
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [resetSession]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await authApi.login({ email, password });
     await saveAccessToken(result.accessToken);
+    await saveCachedUser(result.user).catch(() => {});
+    queryClient.clear();
     setUser(result.user);
   }, []);
 
   const signUp = useCallback(
     async (input: { email: string; password: string; displayName?: string }) => {
-      await authApi.register(input);
+      try {
+        await authApi.register(input);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 409) throw error;
+        // Email уже есть: возможно, прошлая попытка создала аккаунт, но вход не удался.
+        // Пробуем войти с теми же данными; чужой аккаунт с другим паролем не откроется
+        try {
+          await signIn(input.email, input.password);
+          return;
+        } catch {
+          throw error;
+        }
+      }
       // register токен не возвращает — сразу логинимся
-      await signIn(input.email, input.password);
+      try {
+        await signIn(input.email, input.password);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'ошибка';
+        const status = error instanceof ApiError ? error.status : 0;
+        throw new ApiError(
+          `Аккаунт создан, но войти не удалось (${reason}). Нажмите кнопку ещё раз или войдите на экране входа`,
+          status,
+        );
+      }
     },
     [signIn],
   );
@@ -75,9 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // даже если сервер недоступен, локально выходим
     }
-    await clearAccessToken();
-    setUser(null);
-  }, []);
+    await resetSession();
+  }, [resetSession]);
 
   const value = useMemo(
     () => ({ user, loading, signIn, signUp, signOut }),

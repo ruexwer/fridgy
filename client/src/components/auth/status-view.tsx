@@ -3,17 +3,19 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
-type Props = { kind: 'mail' | 'success'; title: string; text: string };
+type Props = { kind: 'mail' | 'success' | 'error'; title: string; text: string };
 
-// Экраны «Проверьте почту!» и «Пароль обновлён!»
+// Экраны «Проверьте почту!», «Пароль обновлён!» и «Ссылка недействительна»
 export function StatusView({ kind, title, text }: Props) {
   const theme = useTheme();
   return (
     <View style={styles.wrap}>
-      {kind === 'mail' ? (
-        <Ionicons name="mail-outline" size={168} color="#2A9FE0" />
-      ) : (
+      {kind === 'mail' && <Ionicons name="mail-outline" size={168} color="#2A9FE0" />}
+      {kind === 'success' && (
         <Ionicons name="checkmark-circle-outline" size={168} color={theme.success} />
+      )}
+      {kind === 'error' && (
+        <Ionicons name="alert-circle-outline" size={168} color={theme.error} />
       )}
       <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
       <Text style={[styles.text, { color: theme.textSubtle }]}>{text}</Text>

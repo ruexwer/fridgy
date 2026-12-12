@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
@@ -22,8 +23,14 @@ export function TermsCheckbox({ checked, onToggle, error }: Props) {
           {checked && <Ionicons name="checkmark" size={13} color="#fff" />}
         </View>
         <Text style={[styles.text, { color: theme.textSubtle }]}>
-          Я принимаю <Text style={{ color: theme.link }}>условия</Text> и{' '}
-          <Text style={{ color: theme.link }}>политику конфиденциальности</Text>
+          Я принимаю{' '}
+          <Link href="/terms" style={{ color: theme.link }}>
+            условия
+          </Link>{' '}
+          и{' '}
+          <Link href="/privacy" style={{ color: theme.link }}>
+            политику конфиденциальности
+          </Link>
         </Text>
       </Pressable>
       {!!error && <Text style={[styles.error, { color: theme.error }]}>{error}</Text>}

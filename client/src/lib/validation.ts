@@ -1,5 +1,8 @@
 // Правила совпадают с zod-схемами на сервере (server/src/auth/dto)
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Тот же regex, что у z.email() в zod 4, которым email проверяет сервер:
+// без точки в начале и «..», домен с TLD из букв (a@b.c и a@@b.co не проходят)
+const EMAIL_RE =
+  /^(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
 
 export function validateEmail(email: string): string | undefined {
   if (!email.trim()) return 'Введите email';

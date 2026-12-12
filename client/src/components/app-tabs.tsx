@@ -14,7 +14,14 @@ import { MaxContentWidth } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ThemedText } from "./themed-text";
 
-const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
+const AUTH_PATHS = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/terms",
+  "/privacy",
+];
 
 export default function AppTabs() {
   const pathname = usePathname();
@@ -67,6 +74,8 @@ export default function AppTabs() {
             href="/reset-password"
             style={styles.hidden}
           />
+          <TabTrigger name="terms" href="/terms" style={styles.hidden} />
+          <TabTrigger name="privacy" href="/privacy" style={styles.hidden} />
         </CustomTabList>
       </TabList>
     </Tabs>

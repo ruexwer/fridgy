@@ -12,6 +12,9 @@ export const API_URL =
 // Чтобы ходить в настоящий бэкенд, задайте EXPO_PUBLIC_MOCK_AUTH=false
 export const MOCK_AUTH = process.env.EXPO_PUBLIC_MOCK_AUTH !== 'false';
 
+// Запросы авторизации быстрые: без таймаута стартовый экран мог бы висеть бесконечно
+export const AUTH_TIMEOUT_MS = 10_000;
+
 // Язык рецептов от AI. Интерфейс приложения на русском, поэтому и рецепты на русском
 export const RECIPES_LANGUAGE = 'ru' as const;
 

@@ -1,6 +1,8 @@
 import { API_URL } from '@/lib/config';
 import { getAccessToken } from '@/lib/token-storage';
 
+import { translateError } from './error-messages';
+
 export class ApiError extends Error {
   status: number;
 
@@ -25,19 +27,27 @@ type RequestOptions = {
 // Статус ApiError, когда запрос не уложился в timeoutMs
 export const TIMEOUT_STATUS = 408;
 
-// Достаёт читаемое сообщение из ответа NestJS ({ message: string | string[], errors?: [...] })
-function extractMessage(data: unknown, fallback: string): string {
+// Достаёт сообщение из ответа NestJS ({ message: string | string[], errors?: [...] })
+// и переводит его на русский: интерфейс приложения русский, сервер отвечает по-английски
+function extractMessage(data: unknown, status: number, fallback: string): string {
+  let message: string | undefined;
+  let issues: Parameters<typeof translateError>[2];
   if (data && typeof data === 'object') {
-    const d = data as { message?: unknown; errors?: { message?: string }[] };
-    if (Array.isArray(d.errors) && d.errors[0]?.message) {
-      return d.errors[0].message;
-    }
-    if (typeof d.message === 'string') return d.message;
-    if (Array.isArray(d.message) && typeof d.message[0] === 'string') {
-      return d.message[0];
-}[]
+    const d = data as { message?: unknown; errors?: unknown };
+    if (Array.isArray(d.errors)) issues = d.errors as typeof issues;
+    if (typeof d.message === 'string') message = d.message;
+    else if (Array.isArray(d.message) && typeof d.message[0] === 'string') message = d.message[0];
   }
-  return fallback;
+  return translateError(status, message, issues, fallback);
+}
+
+// Глобальная реакция на 401 у запросов с токеном: AuthProvider выходит из аккаунта.
+// Передаём токен, с которым ушёл запрос, чтобы запоздалый ответ не разлогинил новую сессию
+type UnauthorizedHandler = (failedToken: string) => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
 }
 
 export async function request<T>(
@@ -48,9 +58,10 @@ export async function request<T>(
   const isForm = body instanceof FormData;
   const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' };
 
+  let sentToken: string | null = null;
   if (auth || token) {
-    const accessToken = token ?? (await getAccessToken());
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    sentToken = token ?? (await getAccessToken());
+    if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
   }
 
   const controller = new AbortController();
@@ -93,8 +104,9 @@ export async function request<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && sentToken) unauthorizedHandler?.(sentToken);
     throw new ApiError(
-      extractMessage(data, 'Что-то пошло не так'),
+      extractMessage(data, response.status, 'Что-то пошло не так'),
       response.status,
     );
   }

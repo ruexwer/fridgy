@@ -14,7 +14,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
+// Тип экземпляра TextInput для useRef в экранах
+export type AuthInputRef = React.ComponentRef<typeof TextInput>;
+
 type Props = TextInputProps & {
+  /** React 19: ref приходит обычным пропом, нужен для перехода к следующему полю */
+  ref?: React.Ref<AuthInputRef>;
   icon: IconName;
   error?: string;
   /** Показывает «глаз» для скрытия/показа пароля */

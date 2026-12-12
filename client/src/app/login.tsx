@@ -1,13 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { AuthButton } from '@/components/auth/auth-button';
 import { AuthFooterLink } from '@/components/auth/auth-footer-link';
-import { AuthInput } from '@/components/auth/auth-input';
+import { AuthInput, type AuthInputRef } from '@/components/auth/auth-input';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { FormError } from '@/components/auth/form-error';
-import { SocialButtons } from '@/components/auth/social-buttons';
 import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { validateEmail } from '@/lib/validation';
@@ -21,6 +20,14 @@ export default function LoginScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const hasErrors = !!(errors.email || errors.password);
+  const passwordRef = useRef<AuthInputRef>(null);
+
+  // Ошибка поля пропадает, как только пользователь его изменил, иначе кнопка остаётся заблокированной
+  const edit = (field: 'email' | 'password', setter: (value: string) => void) => (value: string) => {
+    setter(value);
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setFormError(null);
+  };
 
   const submit = async () => {
     const next = {
@@ -51,21 +58,26 @@ export default function LoginScreen() {
         icon="mail-open-outline"
         placeholder="Email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={edit('email', setEmail)}
         error={errors.email}
         keyboardType="email-address"
         autoComplete="email"
         textContentType="emailAddress"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <AuthInput
         icon="lock-closed-outline"
         placeholder="Пароль"
+        ref={passwordRef}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={edit('password', setPassword)}
         error={errors.password}
         password
         autoComplete="current-password"
         textContentType="password"
+        returnKeyType="go"
         onSubmitEditing={submit}
       />
       <Link href="/forgot-password" style={[styles.forgot, { color: theme.link }]}>
@@ -73,7 +85,6 @@ export default function LoginScreen() {
       </Link>
       <FormError message={formError} />
       <AuthButton title="Войти" onPress={submit} loading={loading} disabled={hasErrors} />
-      <SocialButtons onPress={(p) => setFormError(`Вход через ${p} скоро появится`)} />
       <AuthFooterLink text="Нет аккаунта?" link="Зарегистрироваться" href="/register" />
     </AuthLayout>
   );

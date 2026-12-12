@@ -1,4 +1,4 @@
-import { MOCK_AUTH } from '@/lib/config';
+import { AUTH_TIMEOUT_MS, MOCK_AUTH } from '@/lib/config';
 import { getAccessToken } from '@/lib/token-storage';
 
 import { mockAuthApi } from './auth.mock';
@@ -18,26 +18,28 @@ export type LoginResponse = {
 
 const serverAuthApi = {
   register: (body: { email: string; password: string; displayName?: string }) =>
-    request<User>('/auth/register', { method: 'POST', body }),
+    request<User>('/auth/register', { method: 'POST', body, timeoutMs: AUTH_TIMEOUT_MS }),
 
   login: (body: { email: string; password: string }) =>
-    request<LoginResponse>('/auth/login', { method: 'POST', body }),
+    request<LoginResponse>('/auth/login', { method: 'POST', body, timeoutMs: AUTH_TIMEOUT_MS }),
 
-  me: () => request<{ id: string; email: string }>('/auth/me', { auth: true }),
+  me: () => request<{ id: string; email: string; displayName?: string | null }>('/auth/me', { auth: true, timeoutMs: AUTH_TIMEOUT_MS }),
 
   logout: () =>
-    request<{ message: string }>('/auth/logout', { method: 'POST', auth: true }),
+    request<{ message: string }>('/auth/logout', { method: 'POST', auth: true, timeoutMs: AUTH_TIMEOUT_MS }),
 
   forgotPassword: (email: string) =>
     request<{ message: string }>('/auth/forgot-password', {
       method: 'POST',
       body: { email },
+      timeoutMs: AUTH_TIMEOUT_MS,
     }),
 
   resetPassword: (token: string, newPassword: string) =>
     request<{ message: string }>('/auth/reset-password', {
       method: 'POST',
       body: { token, newPassword },
+      timeoutMs: AUTH_TIMEOUT_MS,
     }),
 };
 
